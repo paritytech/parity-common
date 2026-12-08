@@ -38,10 +38,7 @@ macro_rules! impl_prepend_compact_input {
 		impl<'a, I: Input> Input for PrependCompactInput<'a, I> {
 			fn remaining_len(&mut self) -> Result<Option<usize>, Error> {
 				let remaining_compact = self.encoded_len.len().saturating_sub(self.read);
-				Ok(self
-					.inner
-					.remaining_len()?
-					.map(|len| len.saturating_add(remaining_compact)))
+				Ok(self.inner.remaining_len()?.map(|len| len.saturating_add(remaining_compact)))
 			}
 
 			fn read(&mut self, into: &mut [u8]) -> Result<(), Error> {
@@ -66,6 +63,19 @@ macro_rules! impl_prepend_compact_input {
 					// Prepended compact has been read, just read from inner.
 					self.inner.read(into)
 				}
+			}
+
+			// Forward resource accounting so depth and memory limits of the inner input are enforced.
+			fn descend_ref(&mut self) -> Result<(), Error> {
+				self.inner.descend_ref()
+			}
+
+			fn ascend_ref(&mut self) {
+				self.inner.ascend_ref()
+			}
+
+			fn on_before_alloc_mem(&mut self, size: usize) -> Result<(), Error> {
+				self.inner.on_before_alloc_mem(size)
 			}
 		}
 	};

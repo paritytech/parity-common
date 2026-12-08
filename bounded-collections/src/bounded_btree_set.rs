@@ -514,6 +514,59 @@ mod test {
 		);
 	}
 
+	#[cfg(any(feature = "scale-codec", feature = "jam-codec"))]
+	macro_rules! codec_limit_tests {
+		($codec:ident, $mod_name:ident) => {
+			mod $mod_name {
+				use super::*;
+				use $codec::{DecodeLimit, DecodeWithMemLimit, Encode};
+
+				#[test]
+				fn decode_respects_mem_limit() {
+					let data = BTreeSet::from([vec![0u8; 1000]]).encode();
+
+					assert!(BTreeSet::<Vec<u8>>::decode_with_mem_limit(&mut &data[..], 1).is_err());
+					assert!(BoundedBTreeSet::<Vec<u8>, ConstU32<1>>::decode_with_mem_limit(&mut &data[..], 1).is_err());
+					assert!(
+						BoundedBTreeSet::<Vec<u8>, ConstU32<1>>::decode_with_mem_limit(&mut &data[..], 10_000).is_ok()
+					);
+				}
+
+				#[test]
+				fn decode_respects_depth_limit() {
+					let data = BTreeSet::from([Box::new(Box::new(7u8))]).encode();
+
+					assert!(BTreeSet::<Box<Box<u8>>>::decode_all_with_depth_limit(1, &mut &data[..]).is_err());
+					assert!(BoundedBTreeSet::<Box<Box<u8>>, ConstU32<1>>::decode_all_with_depth_limit(
+						1,
+						&mut &data[..]
+					)
+					.is_err());
+					assert!(BoundedBTreeSet::<Box<Box<u8>>, ConstU32<1>>::decode_all_with_depth_limit(
+						3,
+						&mut &data[..]
+					)
+					.is_ok());
+				}
+
+				#[test]
+				fn decode_depth_limit_is_not_consumed_by_siblings() {
+					let data = BTreeSet::from([Box::new(1u8), Box::new(2u8), Box::new(3u8)]).encode();
+
+					assert!(BTreeSet::<Box<u8>>::decode_all_with_depth_limit(2, &mut &data[..]).is_ok());
+					assert!(
+						BoundedBTreeSet::<Box<u8>, ConstU32<3>>::decode_all_with_depth_limit(2, &mut &data[..]).is_ok()
+					);
+				}
+			}
+		};
+	}
+
+	#[cfg(feature = "scale-codec")]
+	codec_limit_tests!(scale_codec, scale_codec_limits);
+	#[cfg(feature = "jam-codec")]
+	codec_limit_tests!(jam_codec, jam_codec_limits);
+
 	#[test]
 	#[cfg(feature = "scale-codec")]
 	fn dont_consume_more_data_than_bounded_len() {
