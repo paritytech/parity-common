@@ -600,6 +600,34 @@ mod test {
 
 	#[test]
 	#[cfg(feature = "scale-codec")]
+	fn decode_respects_mem_limit() {
+		use scale_codec::DecodeWithMemLimit;
+
+		let data = BTreeMap::from([(1u8, vec![0u8; 1000])]).encode();
+
+		assert!(BTreeMap::<u8, Vec<u8>>::decode_with_mem_limit(&mut &data[..], 1).is_err());
+		assert!(BoundedBTreeMap::<u8, Vec<u8>, ConstU32<1>>::decode_with_mem_limit(&mut &data[..], 1).is_err());
+		assert!(BoundedBTreeMap::<u8, Vec<u8>, ConstU32<1>>::decode_with_mem_limit(&mut &data[..], 10_000).is_ok());
+	}
+
+	#[test]
+	#[cfg(feature = "scale-codec")]
+	fn decode_respects_depth_limit() {
+		use scale_codec::DecodeLimit;
+
+		let data = BTreeMap::from([(1u8, Box::new(Box::new(7u8)))]).encode();
+
+		assert!(BTreeMap::<u8, Box<Box<u8>>>::decode_all_with_depth_limit(1, &mut &data[..]).is_err());
+		assert!(
+			BoundedBTreeMap::<u8, Box<Box<u8>>, ConstU32<1>>::decode_all_with_depth_limit(1, &mut &data[..]).is_err()
+		);
+		assert!(
+			BoundedBTreeMap::<u8, Box<Box<u8>>, ConstU32<1>>::decode_all_with_depth_limit(3, &mut &data[..]).is_ok()
+		);
+	}
+
+	#[test]
+	#[cfg(feature = "scale-codec")]
 	fn dont_consume_more_data_than_bounded_len() {
 		let m = map_from_keys(&[1, 2, 3, 4, 5, 6]);
 		let data = m.encode();

@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog].
 
 [Keep a Changelog]: http://keepachangelog.com/en/1.0.0/
 
+## [0.3.3] - 2026-12-08
+- Forward all `Input` methods in `PrependCompactInput`.
+- Use `?/std` for optional dependencies within `bounded-collections/std` [#948](https://github.com/paritytech/parity-common/pull/948)
+- Allow constructing `BoundedVec` from slice [#944](https://github.com/paritytech/parity-common/pull/944)
+- Update `impl_const_get` macro to allow getting larger types [#934](https://github.com/paritytech/parity-common/pull/934)
+
 ## [0.3.2] - 2025-06-26
 - fix(bounded-collections): Fix scale-codec feature config [#925](https://github.com/paritytech/parity-common/pull/925)
 
